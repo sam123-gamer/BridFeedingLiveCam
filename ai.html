@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Detection View</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+
+<style>
+body{
+margin:0;
+background:#111;
+color:white;
+font-family:Poppins;
+text-align:center;
+}
+
+video, canvas{
+position:absolute;
+left:50%;
+transform:translateX(-50%);
+border-radius:12px;
+}
+
+#cam{
+top:50px;
+}
+
+#overlay{
+top:50px;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🤖 AI Live Detection</h2>
+
+<img id="cam" src="http://192.168.9.23/stream" width="640">
+<canvas id="overlay" width="640" height="480"></canvas>
+
+<script>
+
+let model;
+
+async function load(){
+model = await cocoSsd.load();
+}
+load();
+
+async function detect(){
+
+const img = document.getElementById("cam");
+const canvas = document.getElementById("overlay");
+const ctx = canvas.getContext("2d");
+
+if(!model || !img.complete) return;
+
+const predictions = await model.detect(img);
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+predictions.forEach(p => {
+
+if(p.class === "bird" && p.score > 0.5){
+
+ctx.strokeStyle = "lime";
+ctx.lineWidth = 3;
+ctx.strokeRect(...p.bbox);
+
+ctx.fillStyle = "lime";
+ctx.fillText(
+`bird ${Math.round(p.score*100)}%`,
+p.bbox[0],
+p.bbox[1]-5
+);
+
+}
+
+});
+
+}
+
+setInterval(detect,1000);
+
+</script>
+
+</body>
+</html>
